@@ -1,5 +1,7 @@
 // Turns the four CRICOS CSV exports into the compact JSON the site loads.
+import { createHash } from "node:crypto";
 import { parseCsv } from "./csv.mjs";
+import { EXCLUDED_PROVIDERS } from "./exclusions.mjs";
 
 const HE_LEVELS = new Set([
   "Bachelor Degree", "Bachelor Honours Degree", "Masters Degree (Coursework)",
@@ -26,6 +28,9 @@ const money = (s) => {
   return Number.isFinite(n) ? n : null;
 };
 
+// Some providers typed a placeholder instead of leaving the trading name empty.
+const tradingName = (s) => (/^(n\/?a|nil|none|-)$/i.test(s.trim()) ? "" : s);
+
 // Interns strings into a table and returns their index.
 function interner() {
   const table = [];
@@ -39,8 +44,9 @@ function interner() {
   };
 }
 
-export function build({ institutions, courses, locations, courseLocations }, sourceDate) {
-  const inst = parseCsv(institutions);
+export function build({ institutions, courses, locations, courseLocations }, sourceDate, excluded = EXCLUDED_PROVIDERS) {
+  // Courses and locations of an excluded provider drop out below, as they no longer match one.
+  const inst = parseCsv(institutions).filter((p) => !excluded.has(p["CRICOS Provider Code"]));
   const crs = parseCsv(courses).filter((c) => c["Expired"] === "No");
   const locs = parseCsv(locations);
   const cl = parseCsv(courseLocations);
@@ -50,7 +56,7 @@ export function build({ institutions, courses, locations, courseLocations }, sou
     provIdx.set(p["CRICOS Provider Code"], i);
     return [
       p["CRICOS Provider Code"],
-      p["Trading Name"] || p["Institution Name"],
+      tradingName(p["Trading Name"]) || p["Institution Name"],
       p["Institution Name"],
       p["Institution Type"],
       p["Website"],
@@ -111,6 +117,8 @@ export function build({ institutions, courses, locations, courseLocations }, sou
   const meta = {
     source: "https://data.gov.au/data/dataset/cricos",
     sourceDate,
+    // Rows refer to each other by position, so browsers must never mix files from two builds.
+    version: createHash("sha256").update(JSON.stringify([rows, providers, locTable])).digest("hex").slice(0, 12),
     courses: rows.length,
     providers: providers.length,
     locations: locTable.length,

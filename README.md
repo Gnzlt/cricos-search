@@ -37,6 +37,7 @@ Without Git: `npx wrangler pages deploy public --project-name cricos-search`.
 
 - Fees are what providers declared on the register and are often older than their current price lists.
 - Sector is derived: English (ELICOS) = field of education 091501; Vocational = has a national VET code; Higher education = degree, graduate certificate or a diploma without a VET code.
+- The dataset is monthly, so a provider may have left CRICOS since. `scripts/exclusions.mjs` leaves out those reported and confirmed on the official register. [Report an error](https://github.com/Gnzlt/cricos-search/issues).
 - Courses with no listed location are left out.
 
 ## Licence

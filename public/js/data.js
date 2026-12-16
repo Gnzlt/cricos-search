@@ -11,7 +11,7 @@ const tidyCity = (c) => (c === c.toUpperCase()
 
 export async function loadData() {
   const meta = await (await fetch("data/meta.json", { cache: "no-cache" })).json();
-  const v = meta.sourceDate;
+  const v = meta.version;
   const [c, p, l] = await Promise.all([
     getJson("courses", v), getJson("providers", v), getJson("locations", v),
   ]);

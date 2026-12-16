@@ -275,6 +275,7 @@ function providerView(code, params) {
       ["Locations", esc([...new Set(p.locations.map((l) => `${l.city} ${l.state}`))].join(", "))],
     ])}
     <h2>${p.courses.length} current course${p.courses.length === 1 ? "" : "s"}</h2>
+    <p class="muted">From the CRICOS dataset as at ${esc(D.meta.sourceDate)}. Registrations may have changed since, so check the <a href="https://cricos.education.gov.au/" rel="noopener">official register</a> before enrolling.</p>
     <form id="pf"><input type="search" name="q" value="${esc(params.get("q") || "")}" placeholder="Filter this provider's courses" aria-label="Filter courses"></form>
     <ul class="results spaced" id="results">${rows.map(courseCard).join("") || `<li class="empty">No courses match.</li>`}</ul>`;
   $main.querySelector("#pf").addEventListener("input", (e) => {
@@ -342,7 +343,10 @@ function aboutView() {
     <p>CRICOS is the Commonwealth Register of Institutions and Courses for Overseas Students. Only courses on it can be studied on an Australian student visa.</p>
     <p>This site is a faster, mobile-friendly way to search that register. It is unofficial and independent of the Australian Government.</p>
     <h2>Data</h2>
-    <p>Course, provider and location data comes from the Department of Education's <a href="${esc(D.meta.source)}" rel="noopener">CRICOS open dataset on data.gov.au</a> (licence: CC BY 2.5 AU). It was last published on <b>${esc(D.meta.sourceDate)}</b> and is refreshed monthly. Only current (non-expired) courses with at least one listed location are shown.</p>
+    <p>Course, provider and location data comes from the Department of Education's <a href="${esc(D.meta.source)}" rel="noopener">CRICOS open dataset on data.gov.au</a> (licence: <a href="https://creativecommons.org/licenses/by/2.5/au/" rel="license noopener">CC BY 2.5 AU</a>). It was last published on <b>${esc(D.meta.sourceDate)}</b> and is refreshed monthly. Only current (non-expired) courses with at least one listed location are shown.</p>
+    <p>The register can change between updates, so a provider or course listed here may no longer be registered.</p>
+    <h2>Corrections</h2>
+    <p>Found something wrong, or listed here but no longer on CRICOS? <a href="https://github.com/Gnzlt/cricos-search/issues" rel="noopener">Report it on GitHub</a> with the CRICOS code.</p>
     <h2>Read the numbers with care</h2>
     <ul><li>Fees are what the provider declared when registering or updating the course. They are often older than its current price list.</li>
     <li>Weeks is the longest enrolment allowed in the course code, not a fixed length.</li>
@@ -354,7 +358,7 @@ function aboutView() {
 try {
   D = await loadData();
   document.getElementById("foot-data").innerHTML =
-    `Data: CRICOS register, Australian Government Department of Education, as at ${esc(D.meta.sourceDate)} (<a href="${esc(D.meta.source)}" rel="noopener">data.gov.au</a>, CC BY 2.5 AU).`;
+    `Data: CRICOS register, Australian Government Department of Education, as at ${esc(D.meta.sourceDate)} (<a href="${esc(D.meta.source)}" rel="noopener">data.gov.au</a>, <a href="https://creativecommons.org/licenses/by/2.5/au/" rel="license noopener">CC BY 2.5 AU</a>).`;
   writeShortlist(readShortlist());
   addEventListener("hashchange", route);
   route();

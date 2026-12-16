@@ -15,7 +15,7 @@ const clip = (s, n) => (s.length <= n ? s : `${s.slice(0, n - 1).trimEnd()}…`)
 const shortName = (name) => name.split(";")[0].trim();
 const siteUrl = (u) => (!u ? "" : /^https?:\/\//i.test(u) ? u : `https://${u}`);
 
-function layout({ title, description, path, body, jsonld, depthNote = "" }) {
+function layout({ title, description, path, body, jsonld, sourceDate }) {
   const url = `${SITE}${path}`;
   return `<!doctype html>
 <html lang="en">
@@ -53,9 +53,9 @@ function layout({ title, description, path, body, jsonld, depthNote = "" }) {
 ${body}
   </main>
   <footer class="foot">
-    <p>Data: CRICOS register, Australian Government Department of Education (<a href="https://data.gov.au/data/dataset/cricos" rel="noopener">data.gov.au</a>, CC BY 2.5 AU).${depthNote}</p>
+    <p>Data: CRICOS register, Australian Government Department of Education, as at ${esc(sourceDate)} (<a href="https://data.gov.au/data/dataset/cricos" rel="noopener">data.gov.au</a>, <a href="https://creativecommons.org/licenses/by/2.5/au/" rel="license noopener">CC BY 2.5 AU</a>).</p>
     <p>Unofficial. Not affiliated with the Australian Government or the Department of Education. Always confirm details with the provider and on the official <a href="https://cricos.education.gov.au/" rel="noopener">CRICOS register</a>.</p>
-    <p class="credit">Made by <a href="https://gnzlt.com" rel="noopener">gnzlt.com</a> · <a href="https://github.com/Gnzlt/cricos-search" rel="noopener">Source code</a></p>
+    <p class="credit">Made by <a href="https://gnzlt.com" rel="noopener">gnzlt.com</a> · <a href="https://github.com/Gnzlt/cricos-search" rel="noopener">Source code</a> · <a href="https://github.com/Gnzlt/cricos-search/issues" rel="noopener">Report an error</a></p>
   </footer>
 </body>
 </html>
@@ -64,6 +64,7 @@ ${body}
 
 export async function buildPages(data, publicDir) {
   const { cols } = data.courses;
+  const date = data.meta.sourceDate;
   const ix = Object.fromEntries(cols.map((c, i) => [c, i]));
   const byProvider = new Map();
   for (const r of data.courses.rows) {
@@ -102,6 +103,7 @@ export async function buildPages(data, publicDir) {
     </div>
     ${legalName && legalName !== label ? `<p class="muted">Registered as ${esc(legalName)}${name !== label ? `. Also trades as ${esc(name)}` : ""}.</p>` : ""}
     <h2>${courses.length} current course${courses.length === 1 ? "" : "s"}</h2>
+    <p class="muted">From the CRICOS dataset as at ${esc(date)}. Registrations may have changed since, so check the <a href="https://cricos.education.gov.au/" rel="noopener">official register</a> before enrolling.</p>
     <div class="cmp"><table>
       <thead><tr><th scope="col">Course</th><th scope="col">Level</th><th scope="col">Weeks</th><th scope="col">Est. total</th><th scope="col">Code</th></tr></thead>
       <tbody>
@@ -115,7 +117,7 @@ ${rows}
     };
     const dir = join(publicDir, "provider", code);
     await mkdir(dir, { recursive: true });
-    await writeFile(join(dir, "index.html"), layout({ title: pageTitle, description, path, body, jsonld }));
+    await writeFile(join(dir, "index.html"), layout({ title: pageTitle, description, path, body, jsonld, sourceDate: date }));
     listed.push({ code, label, count: courses.length, state });
   }
 
@@ -127,6 +129,7 @@ ${rows}
     title: "All CRICOS providers in Australia | CRICOS Search",
     description: `Browse ${listed.length.toLocaleString("en-AU")} CRICOS-registered education providers in Australia that can enrol international students, with their current courses.`,
     path: "/providers/",
+    sourceDate: date,
     jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: "CRICOS providers", url: `${SITE}/providers/` },
     body: `    <h1>CRICOS providers</h1>
     <p class="muted">${listed.length.toLocaleString("en-AU")} providers with current courses open to international students. The number is how many courses each has.</p>
@@ -135,7 +138,6 @@ ${items}
     </ul>`,
   }));
 
-  const date = data.meta.sourceDate;
   const urls = [["/", "1.0"], ["/providers/", "0.8"], ...listed.map((p) => [`/provider/${p.code}/`, "0.6"])];
   await writeFile(join(publicDir, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

@@ -33,6 +33,7 @@ scripts/
   fetch-data.mjs        CKAN API → download CSVs → build() → write public/data
   build.mjs             CSV → compact JSON; derives sector
   pages.mjs             pre-renders provider pages, provider index, sitemap and robots.txt
+  exclusions.mjs        providers left out even if the dataset still lists them
   csv.mjs               small RFC 4180 parser
 test/                   node:test unit tests
 .github/workflows/      test.yml (every push), refresh-data.yml (monthly cron + manual)
@@ -53,6 +54,8 @@ Run `npm test` before committing. For UI changes, serve `public/` locally and ch
 
 - Source: the data.gov.au dataset `cricos` (Department of Education), updated monthly. Resource URLs are looked up by name through `package_show`. Never hardcode download URLs. Requests need a browser-like User-Agent (plain fetches get a 403).
 - Only courses where `Expired === "No"` and that have at least one location are kept.
+- `scripts/exclusions.mjs` lists provider codes to leave out, because the dataset can lag the official register by weeks. Confirm on the [official register](https://cricos.education.gov.au/Institution/InstitutionSearch.aspx) before adding one, then run `npm run data`. Keep names and correspondence out of it: the repo is public.
+- `meta.version` is a hash of the data and is used to load the JSON files, so a browser never mixes two builds.
 - Rows in `courses.json` are positional. The column order is in `courses.cols`. If you add or reorder columns, update `build.mjs`, `data.js` and the tests together.
 - Sector is derived in `sectorOf()`, in this order:
   1. ELICOS (field 091501);
